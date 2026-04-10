@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KARLO STORE - Cloud Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+    /* 3. تطبيق الخلفية المطلوبة */
+    body {
+        margin: 0;
+        font-family: 'Cairo', sans-serif;
+        background-image: url('https://i.pinimg.com/originals/f3/f1/40/f3f140683a451e089201979b00914611.jpg');
+        background-attachment: fixed;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        color: white;
+    }
+
+    header {
+        text-align: center;
+        padding: 20px;
+        background: rgba(5, 7, 10, 0.8);
+        border-bottom: 2px solid #00d2ff;
+    }
+
+    .logo {
+        font-size: 32px;
+        font-weight: 900;
+        color: #00d2ff;
+        text-shadow: 0 0 10px rgba(0, 210, 255, 0.7);
+    }
+
+    .nav {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        padding: 15px;
+        background: rgba(17, 17, 17, 0.85);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        backdrop-filter: blur(5px);
+    }
+
+    .nav button {
+        padding: 12px 20px;
+        border: 1px solid #333;
+        border-radius: 12px;
+        background: #1a1a1a;
+        color: #ccc;
+        cursor: pointer;
+        font-size: 16px;
+        transition: all 0.3s ease;
+    }
+
+    .nav button.active {
+        background: #00d2ff;
+        color: black;
+        font-weight: bold;
+    }
+
+    .section {
+        display: none;
+        padding: 20px;
+    }
+
+    .section.active {
+        display: block;
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 15px;
+    }
+
+    .card {
+        background: rgba(20, 20, 20, 0.9);
+        padding: 15px;
+        border-radius: 15px;
+        text-align: center;
+        border: 1px solid #333;
+        backdrop-filter: blur(3px);
+    }
+
+    .price {
+        color: #00d2ff;
+        font-weight: bold;
+        font-size: 18px;
+        margin: 10px 0;
+    }
+
+    button.buy {
+        width: 100%;
+        padding: 10px;
+        border: none;
+        border-radius: 10px;
+        background: linear-gradient(45deg, #00d2ff, #9d50bb);
+        color: white;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    img {
+        width: 100%;
+        height: 160px;
+        object-fit: cover;
+        border-radius: 12px;
+        margin-bottom: 10px;
+    }
+
+    .admin-btn {
+        position: fixed;
+        bottom: 20px;
+        left: 20px;
+        background: rgba(37, 211, 102, 0.9);
+        color: white;
+        border: none;
+        padding: 15px;
+        border-radius: 50%;
+        cursor: pointer;
+        z-index: 1000;
+    }
+
+    #admin {
+        display: none;
+        background: rgba(17, 17, 17, 0.95);
+        margin: 20px;
+        padding: 20px;
+        border-radius: 15px;
+        border: 2px dotted #00d2ff;
+    }
+
+    input, textarea {
+        width: calc(100% - 20px);
+        padding: 10px;
+        margin: 8px 0;
+        border-radius: 10px;
+        border: 1px solid #333;
+        background: #222;
+        color: white;
+        font-family: 'Cairo';
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="logo">KARLO STORE 🔥</div>
+</header>
+
+<div class="nav">
+    <button class="active" onclick="show('games',this)">الشحن</button>
+    <button onclick="show('accounts',this)">الحسابات</button>
+</div>
+
+<div id="games" class="section active">
+    <div class="grid" id="gamesBox"></div>
+</div>
+
+<div id="accounts" class="section">
+    <div class="grid" id="accBox"></div>
+</div>
+
+<div id="admin">
+    <h3>لوحة التحكم 🔐</h3>
+    
+    <h4>➕ إضافة شحن جديد</h4>
+    <input id="gameName" placeholder="اسم اللعبة">
+    <input id="gamePrice" placeholder="سعر الجوهرة الواحدة">
+    <label>صورة اللعبة:</label>
+    <input type="file" id="gameImgFile" accept="image/*">
+    <button class="buy" onclick="window.processAndAddGame()">إضافة الشحن</button>
+    
+    <hr>
+    
+    <h4>👤 إضافة حساب جديد</h4>
+    <input id="accName" placeholder="اسم الحساب">
+    <input id="accPrice" placeholder="السعر">
+    <textarea id="accSpecs" placeholder="المواصفات"></textarea>
+    <label>صورة الحساب:</label>
+    <input type="file" id="accImgFile" accept="image/*">
+    <button class="buy" onclick="window.processAndAddAccount()">إضافة الحساب</button>
+    
+    <hr>
+    <h4>📦 الطلبات النشطة</h4>
+    <div id="ordersBox"></div>
+</div>
+
+<button class="admin-btn" onclick="openAdmin()">🔐</button>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyD2O2FyQLZ-fUmO0ioQreTEiROljKiEZk0",
+        authDomain: "karlo-stor-2e7f5.firebaseapp.com",
+        projectId: "karlo-stor-2e7f5",
+        storageBucket: "karlo-stor-2e7f5.firebasestorage.app",
+        messagingSenderId: "482222818222",
+        appId: "1:482222818222:web:adce8c6a6434a823140fe3f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // دالة لتحويل ملف الصورة إلى Base64 لتخزينه في Firebase
+    const toBase64 = file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = error => reject(error);
+    });
+
+    // جلب الشحن
+    onSnapshot(collection(db, "games"), (snapshot) => {
+        const box = document.getElementById("gamesBox");
+        box.innerHTML = "";
+        snapshot.forEach((docRef) => {
+            const g = docRef.data();
+            box.innerHTML += `
+                <div class="card">
+                    <img src="${g.img}">
+                    <h4>${g.name}</h4>
+                    <div class="price">${g.price} د.ل / للقطعة</div>
+                    <button class="buy" onclick="window.orderGameFlow('${docRef.id}', '${g.name}', ${g.price})">شحن الآن</button>
+                </div>`;
+        });
+    });
+
+    // جلب الحسابات (تعديل رقم 2: واتساب تلقائي)
+    onSnapshot(collection(db, "accounts"), (snapshot) => {
+        const box = document.getElementById("accBox");
+        box.innerHTML = "";
+        snapshot.forEach((docRef) => {
+            const a = docRef.data();
+            box.innerHTML += `
+                <div class="card">
+                    <img src="${a.img}">
+                    <h4>${a.name}</h4>
+                    <p style="font-size:12px">${a.specs || ''}</p>
+                    <div class="price">${a.price} د.ل</div>
+                    <button class="buy" onclick="window.buyAccount('${a.name}')">شراء عبر واتساب</button>
+                </div>`;
+        });
+    });
+
+    // 1. نظام الشحن الجديد
+    window.orderGameFlow = async (idDoc, name, price) => {
+        let qty = prompt(`أدخل كمية الجواهر المطلوبة لـ ${name}:`);
+        if(!qty || isNaN(qty)) return;
+        
+        let total = qty * price;
+        if(confirm(`الكمية: ${qty}\nالإجمالي: ${total} د.ل\n\nهل تريد الاستمرار؟`)) {
+            let playerID = prompt("أدخل الآيدي (ID) الخاص بك:");
+            if(!playerID) return;
+
+            alert(`يرجى التحويل إلى أحد الحسابات التالية:\n\nمدار: 0934551020\nليبيانا: 0922131336\nبايننس: 1138421583`);
+            
+            let senderNum = prompt("اضغط موافق بعد التحويل، واكتب الرقم الذي حولت منه:");
+            if(senderNum) {
+                alert("جاري التحقق... ⏳");
+                await addDoc(collection(db, "orders"), {
+                    game: name, id: playerID, num: senderNum, total: total, status: "pending"
+                });
+                // محاكاة انتظار الموافقة
+                checkOrderStatus();
+            }
+        }
+    };
+
+    function checkOrderStatus() {
+        // هذه وظيفة وهمية للعرض، الأدمن هو من سيقوم بالتغيير
+        console.log("الطلب قيد المراجعة في غرفة التحكم");
+    }
+
+    // 2. شراء حسابات
+    window.buyAccount = (accName) => {
+        const msg = encodeURIComponent(`اريد شراء ${accName}`);
+        window.location.href = `https://wa.me/218934551020?text=${msg}`;
+    };
+
+    // 4 & 5. إضافة بيانات من الاستوديو
+    window.processAndAddGame = async () => {
+        const name = document.getElementById("gameName").value;
+        const price = document.getElementById("gamePrice").value;
+        const file = document.getElementById("gameImgFile").files[0];
+        if(name && price && file) {
+            const imgBase64 = await toBase64(file);
+            await addDoc(collection(db, "games"), { name, price: Number(price), img: imgBase64 });
+            alert("تم إضافة الشحن بنجاح! ✅");
+        }
+    };
+
+    window.processAndAddAccount = async () => {
+        const name = document.getElementById("accName").value;
+        const price = document.getElementById("accPrice").value;
+        const specs = document.getElementById("accSpecs").value;
+        const file = document.getElementById("accImgFile").files[0];
+        if(name && price && file) {
+            const imgBase64 = await toBase64(file);
+            await addDoc(collection(db, "accounts"), { name, price, specs, img: imgBase64 });
+            alert("تم إضافة الحساب بنجاح! ✅");
+        }
+    };
+
+    // غرفة التحكم للأدمن
+    onSnapshot(collection(db, "orders"), (snapshot) => {
+        const box = document.getElementById("ordersBox");
+        box.innerHTML = "";
+        snapshot.forEach((docRef) => {
+            const o = docRef.data();
+            if(o.status === "pending") {
+                box.innerHTML += `
+                <div class="card" style="border-color: #25d366; margin-top:5px;">
+                    <p>اللعبة: ${o.game} | ID: ${o.id}</p>
+                    <p>المبلغ: ${o.total} | من: ${o.num}</p>
+                    <button class="buy" style="background:green" onclick="window.finishOrder('${docRef.id}')">تم الشحن ✅</button>
+                </div>`;
+            }
+        });
+    });
+
+    window.finishOrder = async (id) => {
+        await updateDoc(doc(db, "orders", id), { status: "done" });
+        alert("تم إرسال 'تم الشحن' للمستخدم بنجاح ✅");
+    };
+
+</script>
+
+<script>
+    function show(id, btn){
+        document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+        document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(id).classList.add('active');
+    }
+
+    function openAdmin(){
+        let p = prompt("كلمة سر الأدمن:");
+        if(p === "KARL-STORE-2026-ULTRA99"){
+            let adminDiv = document.getElementById("admin");
+            adminDiv.style.display = (adminDiv.style.display === "block") ? "none" : "block";
+        } else { alert("خطأ! ❌"); }
+    }
+</script>
+
+</body>
+</html>
